@@ -53,19 +53,22 @@ jobs:
             state/BloomTalents/pending.json
           key: talents-${{ github.run_id }}
 
-      - name: Publish once a day
+      # Once a day, and also whenever a spec is new, until all of them are there.
+      - name: Publish
         if: hashFiles('state/BloomTalents/cache.json') != ''
         run: |
-          version=$(date -u +%Y.%m.%d)
-          if [ "${{ inputs.publish }}" != "true" ]; then
-            [ "$(date -u +%-H)" -ge 4 ] || exit 0
-            ! gh release view "$version" >/dev/null 2>&1 || exit 0
+          specs=$(jq length state/BloomTalents/cache.json)
+          last=$(gh release view --json createdAt,name 2>/dev/null || echo '{}')
+          published=$(jq -r '(.name // "" | capture("\\((?<n>[0-9]+) specs\\)").n) // 0' <<<"$last")
+          age=$(jq -r 'if .createdAt then (now - (.createdAt | fromdate)) / 3600 | floor else 999 end' <<<"$last")
+          echo "$specs specs now, $published in the last release, which is $age hours old"
+          if [ "${{ inputs.publish }}" != "true" ] && [ "$specs" -le "$published" ] && [ "$age" -lt 23 ]; then
+            exit 0
           fi
+          version=$(date -u +%Y.%m.%d.%H%M)
           python3 updater/update.py --zip "$version"
-          gh release view "$version" >/dev/null 2>&1 \
-            || gh release create "$version" --title "$version" --notes "Daily talent data."
-          gh release upload "$version" state/BloomTalents/BloomTalents.zip \
-            state/BloomTalents/release.json --clobber
+          gh release create "$version" --title "$version ($specs specs)" --notes "Talent data for $specs specs." \
+            state/BloomTalents/BloomTalents.zip state/BloomTalents/release.json
           gh release list --limit 50 --json tagName --jq '.[3:][].tagName' \
             | while read -r old; do gh release delete "$old" --yes --cleanup-tag; done
           # GitHub pauses schedules of repositories that have been quiet for 60 days.
