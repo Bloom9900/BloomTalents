@@ -27,11 +27,9 @@ end
 
 function ns.GetSource(key)
 	local data = ns.GetSpecData()
-	if not data then return nil end
-	for _, source in ipairs(data.sources) do
+	for _, source in ipairs(data and data.sources or {}) do
 		if source.key == key then return source end
 	end
-	return data.sources[1]
 end
 
 ---------------------------------------------------------------------------
@@ -73,7 +71,7 @@ local function GetTree()
 	local tree = {
 		specID = specID, configID = configID, treeID = treeID,
 		nodeIDs = C_Traits.GetTreeNodes(treeID), nodes = {},
-		nodeOfEntry = {}, granted = {}, builds = {}, popularity = {},
+		nodeOfEntry = {}, granted = {}, builds = {},
 	}
 	for _, nodeID in ipairs(tree.nodeIDs) do
 		local node = C_Traits.GetNodeInfo(configID, nodeID)
@@ -201,47 +199,6 @@ function ns.CountDifferences(source, rank)
 end
 
 ---------------------------------------------------------------------------
--- Popularity
----------------------------------------------------------------------------
-
--- Returns { [nodeID] = { nodeID, percent, averageRank, sample, entryID, entries } }.
-function ns.GetPopularity(source)
-	local tree = GetTree()
-	if not tree or not source then return nil end
-	if tree.popularity[source.key] then return tree.popularity[source.key] end
-
-	local nodes = {}
-	for id, players, points in source.talents:gmatch("(%d+):(%d+):(%d+)") do
-		local entryID = tonumber(id)
-		local nodeID = tree.nodeOfEntry[entryID]
-		if nodeID then
-			nodes[nodeID] = nodes[nodeID] or { nodeID = nodeID, sample = source.sample, entries = {} }
-			table.insert(nodes[nodeID].entries,
-				{ entryID = entryID, players = tonumber(players), points = tonumber(points) })
-		end
-	end
-	for nodeID, pick in pairs(nodes) do
-		local isTiered = tree.nodes[nodeID].type == Enum.TraitNodeType.Tiered
-		local players, points = 0, 0
-		for _, entry in ipairs(pick.entries) do
-			-- A tiered node has an entry per tier, so one player can be in several.
-			players = isTiered and math.max(players, entry.players) or players + entry.players
-			points = points + entry.points
-		end
-		table.sort(pick.entries, function(a, b)
-			if a.players ~= b.players then return a.players > b.players end
-			return a.entryID < b.entryID
-		end)
-		players = math.min(players, source.sample)
-		pick.entryID = pick.entries[1].entryID
-		pick.percent = players / source.sample * 100
-		pick.averageRank = points / players
-	end
-	tree.popularity[source.key] = nodes
-	return nodes
-end
-
----------------------------------------------------------------------------
 -- Saved variables
 ---------------------------------------------------------------------------
 
@@ -265,9 +222,8 @@ events:SetScript("OnEvent", function(_, event, arg)
 	if event == "ADDON_LOADED" then
 		if arg == addonName then
 			BloomTalentsDB = BloomTalentsDB or {}
-			BloomTalentsDB.source = BloomTalentsDB.source or {}
-			if BloomTalentsDB.overlay == nil then BloomTalentsDB.overlay = true end
-			if BloomTalentsDB.dock == nil then BloomTalentsDB.dock = true end
+			BloomTalentsDB.boss = BloomTalentsDB.boss or "all"
+			BloomTalentsDB.difficulty = BloomTalentsDB.difficulty or "mythic"
 			ns.OnLoad()
 		elseif arg == "Blizzard_PlayerSpells" then
 			ns.AttachToTalentFrame()

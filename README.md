@@ -1,6 +1,6 @@
 # Bloom Talents
 
-For DPS specs. Shows the most used talents of the Warcraft Logs top 100 for your spec, for each
+For DPS specs. Shows the most used talent builds of the Warcraft Logs top 100 for your spec, for each
 raid boss on Normal, Heroic and Mythic, and imports builds into Talent Loadout Ex in one click.
 
 ## Install
@@ -20,11 +20,12 @@ https://www.archon.gg/wow/articles/help/rpg-logs-api-terms-of-service
 
 ## In the game
 
-- `/bloom`, or the **WCL Top 100** button on the talent window, opens the builds.
-  Hover the button for a summary.
-- **Import** saves a build in Talent Loadout Ex, in the group "Warcraft Logs Top 100".
-- **Apply** does the same, and also switches your talents to it.
-- **Import all** saves the #1 build of every boss on that difficulty.
+1. Open your talents and click **WCL Top 100 Builds**, above the loadout dropdown (or type `/bloom`).
+2. Pick a boss and a difficulty.
+3. Click **Apply** to switch to a build now, or **Import** to only save it.
+
+Both save the build in Talent Loadout Ex, in the group "Warcraft Logs Top 100". The button at the
+bottom saves the #1 build of every boss at once.
 
 Importing again updates the builds from before. If you saved your own talents over
 one, it is left alone.

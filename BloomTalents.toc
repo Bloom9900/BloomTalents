@@ -7,11 +7,8 @@
 ## SavedVariables: BloomTalentsDB
 ## OptionalDeps: TalentLoadoutsEx
 ## AddonCompartmentFunc: BloomTalents_Toggle
-## AddonCompartmentFuncOnEnter: BloomTalents_ShowTooltip
-## AddonCompartmentFuncOnLeave: BloomTalents_HideTooltip
 
 Data.lua
 Core.lua
 LoadoutEx.lua
-Summary.lua
 UI.lua

@@ -29,7 +29,7 @@ CREDENTIALS = CONFIG_DIR / "credentials.json"
 CACHE = CONFIG_DIR / "cache.json"
 PENDING = CONFIG_DIR / "pending.json"  # rankings of a spec that is not finished yet
 ZIP = CONFIG_DIR / "BloomTalents.zip"
-ADDON_FILES = ("Core.lua", "LoadoutEx.lua", "Summary.lua", "UI.lua")
+ADDON_FILES = ("Core.lua", "LoadoutEx.lua", "UI.lua")
 
 # Raid boards by Warcraft Logs difficulty ID, in the order that the addon lists them.
 RAID_BOARDS = (("mythic", "Mythic raid", 5), ("heroic", "Heroic raid", 4), ("normal", "Normal raid", 3))
