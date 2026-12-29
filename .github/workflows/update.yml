@@ -1,0 +1,76 @@
+# Fetches the talents and publishes the addon, so that nobody needs a key or their own PC.
+# Runs hourly because the API limit is hourly. A run continues
+# where the last one stopped. When all data is fresh, it stops without using the API.
+name: Update talents
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a release now
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency: update-talents
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      APPDATA: ${{ github.workspace }}/state
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            state/BloomTalents/cache.json
+            state/BloomTalents/pending.json
+          key: talents-${{ github.run_id }}
+          restore-keys: talents-
+
+      - name: Fetch specs with old data
+        id: fetch
+        continue-on-error: true
+        run: python3 updater/update.py --cloud --specs dps
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+
+      - uses: actions/cache/save@v6
+        if: hashFiles('state/BloomTalents/*.json') != ''
+        with:
+          path: |
+            state/BloomTalents/cache.json
+            state/BloomTalents/pending.json
+          key: talents-${{ github.run_id }}
+
+      - name: Publish once a day
+        if: hashFiles('state/BloomTalents/cache.json') != ''
+        run: |
+          version=$(date -u +%Y.%m.%d)
+          if [ "${{ inputs.publish }}" != "true" ]; then
+            [ "$(date -u +%-H)" -ge 4 ] || exit 0
+            ! gh release view "$version" >/dev/null 2>&1 || exit 0
+          fi
+          python3 updater/update.py --zip "$version"
+          gh release view "$version" >/dev/null 2>&1 \
+            || gh release create "$version" --title "$version" --notes "Daily talent data."
+          gh release upload "$version" state/BloomTalents/BloomTalents.zip \
+            state/BloomTalents/release.json --clobber
+          gh release list --limit 50 --json tagName --jq '.[3:][].tagName' \
+            | while read -r old; do gh release delete "$old" --yes --cleanup-tag; done
+          # GitHub pauses schedules of repositories that have been quiet for 60 days.
+          gh workflow enable update.yml || true
+
+      - name: Report a failed fetch
+        if: steps.fetch.outcome == 'failure'
+        run: exit 1
