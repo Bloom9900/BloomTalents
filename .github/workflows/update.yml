@@ -58,9 +58,9 @@ jobs:
         if: hashFiles('state/BloomTalents/cache.json') != ''
         run: |
           specs=$(jq length state/BloomTalents/cache.json)
-          last=$(gh release view --json createdAt,name 2>/dev/null || echo '{}')
+          last=$(gh release view --json publishedAt,name 2>/dev/null || echo '{}')
           published=$(jq -r '(.name // "" | capture("\\((?<n>[0-9]+) specs\\)").n) // 0' <<<"$last")
-          age=$(jq -r 'if .createdAt then (now - (.createdAt | fromdate)) / 3600 | floor else 999 end' <<<"$last")
+          age=$(jq -r 'if .publishedAt then (now - (.publishedAt | fromdate)) / 3600 | floor else 999 end' <<<"$last")
           echo "$specs specs now, $published in the last release, which is $age hours old"
           if [ "${{ inputs.publish }}" != "true" ] && [ "$specs" -le "$published" ] && [ "$age" -lt 23 ]; then
             exit 0
